@@ -1,0 +1,1626 @@
+﻿/* ============================================================================
+   POKEDEX JG - Estilos Globales v5 · "COMIC ROJO"
+   ----------------------------------------------------------------------------
+   Rediseño 100% ORIGINAL en estilo MANGA / CÓMIC:
+     · Fondo papel crema con VIÑETAS (bordes punteados claros) y onomatopeyas.
+     · Masthead ROJO estilo portada de cómic: título serif en negrita sobre
+       banda roja con borde de viñeta, marca "JG" en bocadillo.
+     · Tarjetas "viñeta de cómic": blanca con BORDE NEGRO GRUESO, esquina
+       roja de acción, sprite estático sobre placa de puntos (halftone),
+       nombre en caja negra como etiqueta de cómic.
+     · Retícula de puntos (halftone) como fondo técnico de impresión.
+     · Sprites ESTÁTICOS; sin glows neón; sin levitación.
+   Índice:
+     1. Variables y reset
+     2. Ambiente de fondo (papel viñeta + halftone)
+     3. Base y layout
+     4. Masthead (portada) + sello + marca
+     5. Barra de herramientas
+     6. Grid de viñetas + tarjetas
+     7. Estados de feedback (carga/error/vacío)
+     8. Modal de detalle + evolución
+     9. Comparador
+    10. Panel de favoritos
+    11. Paginación
+    12. Responsive
+    13. Footer
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   1. VARIABLES Y RESET
+---------------------------------------------------------------------------- */
+:root {
+  /* Papel: fondo de cómic. */
+  --paper: #f5ecd7;
+  --paper-2: #ece0c2;
+  --paper-3: #ffffff;              /* Viñetas blancas. */
+  --line: rgba(17, 17, 17, 0.16);
+  --line-strong: rgba(17, 17, 17, 0.5);
+
+  /* Tinta: negros de viñeta. */
+  --ink: #13130e;
+  --ink-soft: #3b3b30;
+  --ink-dim: #6c6553;
+
+  /* Rojo (acento de marca). */
+  --red: #e0352b;
+  --red-bright: #f25449;
+  --red-deep: #b01f16;
+
+  --danger: #c1121f;
+
+  /* Tipografías. */
+  --serif: Georgia, 'Times New Roman', Cambria, serif;
+  --mono: 'Consolas', 'Courier New', monospace;
+  --sans: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+
+  /* Radios Y sombras de viñeta (contenidas). */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-card: 6px 6px 0 var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  color-scheme: light; /* Controles nativos claros sobre papel. */
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  min-height: 100vh;
+  background:
+    /* Tinte rojo suave en la parte superior (degradado de portada). */
+    radial-gradient(1100px 460px at 50% -12%, rgba(224, 53, 43, 0.14), transparent 62%),
+    var(--paper);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--red);
+  color: var(--paper-3);
+}
+
+/* ---------------------------------------------------------------------------
+   2. AMBIENTE DE FONDO (PAPEL DE CÓMIC)
+---------------------------------------------------------------------------- */
+.ambience {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Onomatopeya decorativa de fondo ("POW"/"BAM") discreta. */
+.ambience::before,
+.ambience::after {
+  content: 'POW!';
+  position: absolute;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: clamp(120px, 30vw, 300px);
+  color: var(--ink);
+  opacity: 0.035;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.ambience::before {
+  content: 'POW!';
+  top: -24px;
+  left: -40px;
+  transform: rotate(-14deg);
+}
+
+.ambience::after {
+  content: 'ZAP!';
+  bottom: -60px;
+  right: -30px;
+  transform: rotate(12deg);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.35;
+}
+
+.glow--gold {
+  width: 44vw;
+  height: 44vw;
+  left: -14vw;
+  top: -16vw;
+  background: radial-gradient(circle, rgba(224, 53, 43, 0.2), transparent 64%);
+}
+
+.glow--clay {
+  width: 38vw;
+  height: 38vw;
+  right: -12vw;
+  bottom: -18vw;
+  background: radial-gradient(circle, rgba(220, 180, 90, 0.18), transparent 64%);
+}
+
+/* Retícula de puntos de impresión (halftone): papel de cómic. */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.05) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* ---------------------------------------------------------------------------
+   3. BASE Y LAYOUT
+---------------------------------------------------------------------------- */
+.app-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+
+.main-content {
+  flex: 1;
+  width: 100%;
+  margin-top: 6px;
+  padding-bottom: 40px;
+}
+
+/* Banner del modo activo (tira de cómic). */
+.mode-banner {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--red);
+  padding: 6px 12px;
+  margin: 2px 0 16px;
+  display: inline-block;
+}
+
+/* ---------------------------------------------------------------------------
+   4. MASTHEAD (PORTADA DE CÓMIC) + SELLO + MARCA
+---------------------------------------------------------------------------- */
+.app-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  /* Banda de portada roja con borde de viñeta. */
+  margin: 16px 0 14px;
+  padding: 18px 22px;
+  background: var(--red);
+  border: 3px solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* Sombra inferior de "banda levantada". */
+.app-header::before {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  border-radius: 0 0 8px 8px;
+  background: rgba(17, 17, 17, 0.28);
+  z-index: -1;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Sello-medallón negro con pokebola (logo de cómic). */
+.seal {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 3px var(--paper-3), 4px 4px 0 rgba(17, 17, 17, 0.35);
+}
+
+/* Pokebola de línea en rojo sobre el sello negro. */
+.seal-ball {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--red-bright);
+  background: linear-gradient(to bottom,
+    transparent 0 48%,
+    rgba(224, 53, 43, 0.45) 48% 100%);
+}
+
+.seal-ball::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--red-bright);
+}
+
+.seal-ball::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 2px solid var(--red-bright);
+  background: var(--paper-3);
+}
+
+.header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.header-title {
+  font-family: var(--serif);
+  font-size: clamp(1.8rem, 4.2vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+  color: var(--paper-3);
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+/* "JG" tinta negra en cursiva (contraste sobre rojo). */
+.header-jg {
+  color: var(--ink);
+  font-style: italic;
+  background: var(--paper-3);
+  padding: 0 6px;
+  border-radius: 6px;
+  text-shadow: none;
+}
+
+.header-subtitle {
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-3);
+}
+
+.header-subtitle strong {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--paper-3);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Controles dentro del masthead: blanco/tinta sobre rojo. */
+.shiny-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  user-select: none;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.shiny-toggle:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.shiny-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.shiny-switch {
+  position: relative;
+  width: 40px;
+  height: 21px;
+  border-radius: 999px;
+  background: #d9d6cc;
+  border: 2px solid var(--ink);
+  transition: background 0.2s ease;
+}
+
+.shiny-switch::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.shiny-toggle input:checked + .shiny-switch {
+  background: var(--red);
+}
+
+.shiny-toggle input:checked + .shiny-switch::after {
+  transform: translateX(18px);
+  background: var(--paper-3);
+}
+
+.shiny-toggle input:focus-visible + .shiny-switch {
+  outline: 3px solid rgba(17, 17, 17, 0.35);
+  outline-offset: 2px;
+}
+
+/* Botones base: tinta de viñeta con canto duro. */
+.btn {
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 10px 17px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--paper-3);
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+  background: var(--red-bright);
+  color: var(--paper-3);
+}
+
+.btn:active {
+  transform: translate(0, 0);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.btn-ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.btn-ghost:hover {
+  background: var(--paper-2);
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: var(--danger);
+  color: var(--paper-3);
+}
+
+/* CTA sólido rojo con tinta negra. */
+.btn-primary {
+  border: 2px solid var(--ink);
+  background: var(--red);
+  color: var(--paper-3);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.btn-primary:hover {
+  background: var(--red-bright);
+  color: var(--paper-3);
+}
+
+/* Botón de favoritos dentro del masthead. */
+.btn-favorites {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.btn-favorites.is-active {
+  background: var(--ink);
+  color: var(--red-bright);
+}
+
+.btn-favorites.is-active .heart-icon {
+  color: var(--red-bright);
+}
+
+.heart-icon {
+  font-size: 1.02rem;
+  line-height: 1;
+}
+
+.favorites-count {
+  background: var(--paper-3);
+  color: var(--red-deep);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border: 1.5px solid var(--ink);
+}
+
+/* ---------------------------------------------------------------------------
+   5. BARRA DE HERRAMIENTAS
+---------------------------------------------------------------------------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 0 12px;
+}
+
+.search-bar {
+  position: relative;
+  flex: 1 1 300px;
+  max-width: 480px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 46px 12px 42px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--paper-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  outline: none;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.search-input::placeholder {
+  color: var(--ink-dim);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+.search-input:focus {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--red-deep);
+}
+
+.search-clear {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper-3);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.search-clear:hover {
+  background: var(--ink);
+  color: var(--paper-3);
+}
+
+.type-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.type-filter-label {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1.5px solid var(--ink);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.type-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.type-select {
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  outline: none;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.type-select:focus {
+  box-shadow: 4px 4px 0 var(--red-deep);
+}
+
+.btn-compare.is-active {
+  background: var(--red);
+  color: var(--paper-3);
+}
+
+.btn-compare.is-active:hover {
+  background: var(--red-bright);
+  color: var(--paper-3);
+}
+
+/* ---------------------------------------------------------------------------
+   6. GRID DE VIÑETAS + TARJETAS
+---------------------------------------------------------------------------- */
+/* Columnas FIJAS que dividen exactamente 20 (5, 4 o 2) para rectángulo
+   perfecto; `is-sparse` pasa a auto-fit cuando sobran resultados. */
+.pokemon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+}
+
+.pokemon-grid.is-sparse {
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+}
+
+/* Viñeta: lámina blanca con borde negro grueso de cómic. */
+.pokemon-card {
+  position: relative;
+  background: var(--paper-3);
+  border: 3px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 32px 12px 12px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 5px 5px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.pokemon-card:hover {
+  transform: translate(-2px, -2px);
+  border-color: var(--red);
+  box-shadow: 7px 7px 0 var(--red-deep);
+}
+
+.pokemon-card.is-favorite {
+  border-color: var(--red-deep);
+  box-shadow: 5px 5px 0 var(--red-deep);
+}
+
+/* Esquina de acción: rayo rojo (como etiqueta de impacto). */
+.pokemon-card::before {
+  content: '✦';
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 30px;
+  height: 30px;
+  background: var(--red);
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  color: var(--paper-3);
+  font-size: 0.95rem;
+  line-height: 24px;
+  text-align: center;
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pokemon-card.is-favorite::before {
+  content: '★';
+}
+
+/* Marca de colección inferior. */
+.pokemon-card::after {
+  content: '•••';
+  position: absolute;
+  bottom: 4px;
+  left: 12px;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  color: var(--line-strong);
+  pointer-events: none;
+}
+
+.card-registry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 10px;
+}
+
+.card-id {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+
+.card-chip--level {
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paper-3);
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+.card-sprite {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 116px;
+  /* Placa de puntos halftone bajo el sprite (como viñeta de imprenta). */
+  background-image: radial-gradient(rgba(224, 53, 43, 0.28) 1.2px, transparent 1.2px);
+  background-size: 11px 11px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+}
+
+/* Sombra de apoyo del sprite. */
+.card-sprite::before {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56%;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(17, 17, 17, 0.22);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.card-sprite img {
+  width: 96px;
+  height: 96px;
+  position: relative;
+  image-rendering: pixelated;
+  transition: transform 0.12s ease;
+}
+
+.pokemon-card:hover .card-sprite img {
+  transform: scale(1.05);
+}
+
+/* Nombre en caja negra (etiqueta de cómic). */
+.card-name {
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  font-weight: 900;
+  text-transform: capitalize;
+  color: var(--paper-3);
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 5px 8px;
+  margin-top: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--red-deep);
+}
+
+.card-types {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+/* Insignias de tipo: sello con borde tinta (colores oficiales). */
+.type-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 2px solid var(--ink);
+  color: var(--paper-3);
+}
+
+/* Corazón de favorito (botón de viñeta). */
+.favorite-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--paper-3);
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.favorite-btn:hover {
+  transform: translate(-1px, -1px) scale(1.06);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.favorite-btn.is-fav {
+  background: var(--red);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* ---------------------------------------------------------------------------
+   7. ESTADOS DE FEEDBACK (CARGA / ERROR / VACÍO)
+---------------------------------------------------------------------------- */
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 52px 20px;
+  border: 3px solid var(--ink);
+  border-radius: var(--r-md);
+  margin: 18px 0;
+  background: var(--paper-3);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.state-empty {
+  border-style: dashed;
+}
+
+.state-emoji {
+  font-size: 2.4rem;
+}
+
+.state-title {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 900;
+  background: var(--ink);
+  color: var(--paper-3);
+  padding: 4px 14px;
+  border-radius: var(--r-sm);
+}
+
+.state-text {
+  color: var(--ink-soft);
+  max-width: 420px;
+  font-size: 0.94rem;
+}
+
+/* Loader: anillo tinta con segmento rojo. */
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 42px 20px;
+}
+
+.loader-inline {
+  padding: 18px 10px;
+}
+
+.spinner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 4px solid var(--line-strong);
+  border-top-color: var(--red);
+  animation: spin 0.8s linear infinite;
+}
+
+.loader-s .spinner { width: 26px; height: 26px; border-width: 3px; }
+.loader-l .spinner { width: 62px; height: 62px; border-width: 5px; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loader-message {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* ---------------------------------------------------------------------------
+   8. MODAL DE DETALLE + EVOLUCIÓN
+---------------------------------------------------------------------------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(19, 19, 14, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 50;
+  animation: fade-in 0.18s ease;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-panel {
+  position: relative;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 0; /* La banda va arriba del todo. */
+  box-shadow: 8px 8px 0 var(--ink);
+  animation: rise-in 0.2s ease;
+}
+
+/* Banda roja superior (título de portada). */
+.modal-panel::before {
+  content: '';
+  display: block;
+  height: 10px;
+  background: var(--red);
+  border-bottom: 3px solid var(--ink);
+}
+
+@keyframes rise-in {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-close {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--paper-3);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 var(--ink);
+  z-index: 2;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.modal-close:hover {
+  background: var(--ink);
+  color: var(--paper-3);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 20px 48px 0 24px;
+}
+
+.modal-title {
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  font-weight: 900;
+  text-transform: capitalize;
+  color: var(--ink);
+  background: var(--paper-3);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 6px 14px;
+  box-shadow: 4px 4px 0 var(--red-deep);
+}
+
+.modal-id {
+  font-family: var(--mono);
+  color: var(--red-deep);
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+}
+
+.modal-sprite {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 18px 0 4px;
+}
+
+/* Medallón halftone tras el sprite. */
+.modal-sprite::before {
+  content: '';
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  border: 3px dashed var(--ink);
+  background-image: radial-gradient(rgba(224, 53, 43, 0.32) 1.2px, transparent 1.2px);
+  background-size: 11px 11px;
+  pointer-events: none;
+}
+
+.modal-sprite img {
+  width: 152px;
+  height: 152px;
+  position: relative;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.28));
+}
+
+.shiny-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 12%;
+  background: var(--red);
+  color: var(--paper-3);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  z-index: 1;
+}
+
+.modal-types {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+}
+
+.modal-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 24px 0;
+}
+
+.meta-item {
+  background: var(--paper-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 11px 8px;
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.meta-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.meta-value {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 900;
+  margin-top: 3px;
+  color: var(--ink);
+}
+
+.modal-section {
+  margin: 22px 24px 0;
+}
+
+.modal-section-title {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--paper-3);
+  background: var(--red);
+  display: inline-block;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+/* Barras de stats: carril tinta, relleno rojo. */
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 118px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+}
+
+.stat-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.stat-track {
+  height: 12px;
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.stat-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--red-deep), var(--red-bright));
+  transition: width 0.5s ease;
+}
+
+.stat-value {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.abilities-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ability-item {
+  background: var(--paper-3);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Cadena evolutiva conectada con flechas de tinta. */
+.evo-chain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.evo-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.evo-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--paper-3);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  cursor: pointer;
+}
+
+.evo-stage:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--red-deep);
+}
+
+.evo-stage img {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+
+.evo-name {
+  font-family: var(--serif);
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-transform: capitalize;
+  background: var(--ink);
+  color: var(--paper-3);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.evo-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+}
+
+.evo-arrow-line {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--red);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.evo-trigger {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* ---------------------------------------------------------------------------
+   9. COMPARADOR
+---------------------------------------------------------------------------- */
+.compare-panel {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--paper);
+  border-top: 3px solid var(--ink);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  padding: 0 22px 22px;
+  z-index: 40;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 -8px 0 var(--ink), 0 -18px 40px rgba(17, 17, 17, 0.28);
+  animation: rise-in 0.2s ease;
+}
+
+.compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0;
+}
+
+.compare-title {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--red);
+  color: var(--paper-3);
+  display: inline-block;
+  padding: 6px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-sm);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.compare-slots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.compare-slot {
+  background: var(--paper-3);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.compare-slot-title {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--red-deep);
+  margin-bottom: 10px;
+}
+
+.compare-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.compare-search input {
+  flex: 1;
+  padding: 9px 12px;
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  background: var(--paper-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  outline: none;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.compare-search input:focus {
+  box-shadow: 3px 3px 0 var(--red-deep);
+}
+
+.quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.chip {
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.chip:hover {
+  color: var(--paper-3);
+  background: var(--red);
+}
+
+.compare-detail {
+  margin-top: 4px;
+}
+
+.compare-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.compare-head img {
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.22));
+}
+
+.compare-name {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 900;
+  text-transform: capitalize;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+
+.compare-types {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.compare-stats {
+  margin-bottom: 4px;
+}
+
+.compare-stat {
+  display: grid;
+  grid-template-columns: 92px 1fr 30px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.compare-stat .stat-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* ---------------------------------------------------------------------------
+   10. PANEL DE FAVORITOS
+---------------------------------------------------------------------------- */
+.favorites-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(420px, 92vw);
+  height: 100vh;
+  background: var(--paper-3);
+  border-left: 3px solid var(--ink);
+  padding: 20px;
+  overflow-y: auto;
+  z-index: 45;
+  box-shadow: -8px 0 0 var(--ink), -20px 0 50px rgba(17, 17, 17, 0.3);
+  animation: slide-in 0.22s ease;
+}
+
+@keyframes slide-in {
+  from { transform: translateX(60px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.favorites-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.favorites-title {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--paper-3);
+  background: var(--red);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 6px 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.favorites-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.favorites-hint {
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 16px;
+}
+
+.favorites-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+/* ---------------------------------------------------------------------------
+   11. PAGINACIÓN
+---------------------------------------------------------------------------- */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 3px solid var(--ink);
+}
+
+.btn-pagination {
+  color: var(--ink);
+}
+
+.btn-pagination:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--paper-3);
+}
+
+.pagination-info {
+  font-family: var(--mono);
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.pagination-info strong {
+  color: var(--red-deep);
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------------------
+   12. RESPONSIVE
+---------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .app-shell {
+    padding: 0 14px;
+  }
+
+  .compare-slots {
+    grid-template-columns: 1fr;
+  }
+
+  .favorites-panel {
+    width: min(480px, 96vw);
+  }
+}
+
+@media (max-width: 560px) {
+  .app-header {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .header-controls {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .toolbar {
+    justify-content: center;
+  }
+
+  .search-bar {
+    max-width: none;
+  }
+
+  .modal-meta {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .stat-row {
+    grid-template-columns: 78px 1fr 30px;
+  }
+
+  .pokemon-grid,
+  .pokemon-grid.is-sparse {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .favorites-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Accesibilidad: sin animaciones si el usuario lo pide. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   13. FOOTER
+---------------------------------------------------------------------------- */
+.app-footer {
+  border-top: 3px solid var(--ink);
+  padding: 18px 0 26px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-dim);
+  text-align: center;
+}
+
+.app-footer strong {
+  color: var(--red-deep);
+  font-weight: 800;
+}

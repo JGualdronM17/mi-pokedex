@@ -1,0 +1,13 @@
+{
+  "name": "pokedex-jg",
+  "version": "1.0.0",
+  "description": "Pokedex JG - Pokédex web Full-Stack (React + Node/Express proxy de la PokeAPI) creada por Juan Gualdrón para el Nivel 3 de la clase LPR07304.",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix frontend run build"
+  },
+  "author": "Juan Gualdron",
+  "license": "MIT"
+}

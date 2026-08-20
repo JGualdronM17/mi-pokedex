@@ -1,0 +1,28 @@
+{
+  "name": "pokedex-jg-backend",
+  "version": "1.0.0",
+  "description": "Backend proxy / API Gateway de la Pokedex JG. Todas las llamadas a la PokeAPI se realizan desde aqui (el frontend NUNCA consume la PokeAPI directamente).",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "pokedex",
+    "pokeapi",
+    "express",
+    "api-gateway",
+    "proxy"
+  ],
+  "author": "Juan Gualdron",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
